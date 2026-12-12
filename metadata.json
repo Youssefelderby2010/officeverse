@@ -1,0 +1,6 @@
+{
+  "name": "OFFICEVERSE",
+  "description": "منصة المقر الرقمي الافتراضي للشركات والفرق عن بُعد — Virtual Headquarters & Enterprise Collaboration SaaS",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,11 @@
+name = "officeverse"
+compatibility_date = "2025-05-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "officeverse-db"
+database_id = "ad67b105-4e07-4751-9156-9452c2b533bd"
+migrations_dir = "migrations"
+# Production D1 binding verified; keep the existing database and its data intact.
