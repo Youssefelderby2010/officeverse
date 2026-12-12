@@ -28,6 +28,10 @@ export async function handleApiRequest(request: Request, ctx: AppContext): Promi
     return errorJson('API endpoint not found.', 404);
   } catch (err) {
     console.error('API Error:', err);
+    const detail = err instanceof Error ? err.message : String(err);
+    if (/no such table|no such column|CHECK constraint failed|D1_/i.test(detail)) {
+      return errorJson(`Database error: ${detail}`, 500);
+    }
     return errorJson('Internal server error.', 500);
   }
 }

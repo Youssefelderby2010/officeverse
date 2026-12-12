@@ -65,15 +65,63 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const aiConfigured = isGeminiConfigured(geminiResolved.value);
 
   if (url.pathname === '/api/health' && request.method === 'GET') {
-    const healthy = dbBound && sessionSecretStatus === 'configured';
+    let d1Reachable = false;
+    let tablesFound: string[] = [];
+    let hasLobbyMigration = false;
+    let hasAvatarMigration = false;
+    let d1Error: string | undefined;
+
+    if (dbBound && env?.DB) {
+      try {
+        const res = await env.DB.prepare(
+          `SELECT name FROM sqlite_master WHERE type='table' AND name IN ('tenants', 'users', 'rooms', 'welcome_posts')`
+        ).all<{ name: string }>();
+        d1Reachable = true;
+        tablesFound = (res.results ?? []).map((r) => r.name);
+
+        if (tablesFound.includes('tenants') && tablesFound.includes('welcome_posts')) {
+          try {
+            await env.DB.prepare(`SELECT is_demo FROM tenants LIMIT 1`).first();
+            hasLobbyMigration = true;
+          } catch {
+            hasLobbyMigration = false;
+          }
+        }
+        if (tablesFound.includes('users')) {
+          try {
+            await env.DB.prepare(`SELECT avatar_config_json FROM users LIMIT 1`).first();
+            hasAvatarMigration = true;
+          } catch {
+            hasAvatarMigration = false;
+          }
+        }
+      } catch (err) {
+        d1Error = err instanceof Error ? err.message : String(err);
+      }
+    }
+
+    const schemaReady =
+      tablesFound.includes('tenants') &&
+      tablesFound.includes('users') &&
+      tablesFound.includes('rooms') &&
+      hasLobbyMigration &&
+      hasAvatarMigration;
+    const healthy = dbBound && d1Reachable && schemaReady && sessionSecretStatus === 'configured';
+
     return jsonError(
       {
         ok: healthy,
         service: 'officeverse-api',
         checks: {
           dbBound,
+          d1Reachable,
+          schemaReady,
+          tablesFound,
+          hasLobbyMigration,
+          hasAvatarMigration,
           sessionSecretStatus,
           aiConfigured,
+          ...(d1Error ? { d1Error } : {}),
         },
       },
       healthy ? 200 : 503
